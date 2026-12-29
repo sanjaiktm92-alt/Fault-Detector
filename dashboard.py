@@ -59,6 +59,31 @@ visible_data = df.iloc[:current_index + 1]
 
 latest = df.iloc[current_index]
 status = latest["Condition"]
+# Machine Health Score
+if status == "Healthy":
+    health_score = 100
+elif status == "Warning":
+    health_score = 60
+else:
+    health_score = 20
+
+st.subheader("💚 Machine Health Score")
+st.progress(health_score)
+st.metric("Health Score", f"{health_score}/100")
+# Fault alert history
+st.subheader("🚨 Fault Alert History")
+
+alert_data = visible_data[
+    visible_data["Condition"].isin(["Warning", "Faulty"])
+]
+
+if alert_data.empty:
+    st.success("No faults detected yet.")
+else:
+    st.dataframe(
+        alert_data[["Time", "Vibration", "Temperature", "Condition"]].tail(20),
+        use_container_width=True
+    )
 # Fault alert history
 if "alert_history" not in st.session_state:
     st.session_state.alert_history = []
@@ -92,8 +117,19 @@ c.metric("Temperature", f'{latest["Temperature"]:.2f} °C')
 d.metric("Total Samples", len(df))
 
 st.divider()
+ # Detection Thresholds
+st.subheader("⚙️ Detection Thresholds")
 
+t1, t2 = st.columns(2)
+
+t1.metric("Warning Limit", "0.20")
+t2.metric("Fault Limit", "0.70")
+
+st.caption(
+    "Below 0.20 = Healthy | 0.20–0.69 = Warning | 0.70 and above = Faulty"
+)
 # Fault explanation
+
 st.subheader("📌 Condition Reference")
 
 healthy_col, warning_col, faulty_col = st.columns(3)
@@ -140,6 +176,13 @@ st.subheader("📋 Latest Sensor Readings")
 st.dataframe(
     visible_data[["Time", "X", "Y", "Z", "Temperature",
               "Vibration", "Condition"]].tail(15)
+)
+# Download sensor data
+st.download_button(
+    label="📥 Download Sensor Data",
+    data=visible_data.to_csv(index=False),
+    file_name="machine_sensor_data.csv",
+    mime="text/csv"
 )
 
 st.caption(
